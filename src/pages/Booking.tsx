@@ -1,9 +1,243 @@
 import React, { useState } from 'react';
 import PageTransition from '../components/PageTransition';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Clock, CheckCircle2, ChevronRight, ChevronLeft, ChevronDown, Sparkles } from 'lucide-react';
+import { Clock, CheckCircle2, ChevronRight, ChevronLeft, ChevronDown, Sparkles } from 'lucide-react';
 import { SERVICES } from '../constants/services';
 import { cn } from '../lib/utils';
+
+interface SuccessMessageProps {
+  formData: any;
+  embedded: boolean;
+}
+
+const SuccessMessage = ({ formData, embedded }: SuccessMessageProps) => (
+  <motion.div
+    initial={{ opacity: 0, scale: 0.9 }}
+    animate={{ opacity: 1, scale: 1 }}
+    className={cn(
+      "max-w-xl w-full p-12 rounded-[40px] bg-white/5 border border-white/10 text-center mx-auto",
+      !embedded && "mt-40"
+    )}
+  >
+    <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-8">
+      <CheckCircle2 className="w-10 h-10 text-green-400" />
+    </div>
+    <h2 className="text-4xl font-bold mb-4">Booking Request Received!</h2>
+    <p className="text-gray-400 mb-8">
+      Thank you, {formData.name}. Ahmed will review your project details and get back to you within 24 hours.
+    </p>
+    <button
+      onClick={() => window.location.href = '/'}
+      className="px-8 py-4 rounded-full bg-white text-black font-bold hover:scale-105 transition-transform"
+    >
+      Back to Home
+    </button>
+  </motion.div>
+);
+
+interface FormContentProps {
+  embedded: boolean;
+  step: number;
+  formData: any;
+  setFormData: (data: any) => void;
+  nextStep: () => void;
+  prevStep: () => void;
+  handleSubmit: (e: React.FormEvent) => Promise<void>;
+}
+
+const FormContent = ({ 
+  embedded, 
+  step, 
+  formData, 
+  setFormData, 
+  nextStep, 
+  prevStep, 
+  handleSubmit 
+}: FormContentProps) => (
+  <div className={cn(
+    "rounded-[40px] bg-white/5 border border-white/10 p-8 md:p-12 relative overflow-hidden backdrop-blur-xl",
+    embedded && "p-0 border-none bg-transparent backdrop-blur-none"
+  )}>
+    {/* Progress Bar */}
+    <div className="flex gap-2 mb-12">
+      {[1, 2, 3].map((i) => (
+        <div
+          key={i}
+          className={cn(
+            'h-1.5 flex-1 rounded-full transition-all duration-500',
+            step >= i ? 'bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]' : 'bg-white/10'
+          )}
+        />
+      ))}
+    </div>
+
+    <form onSubmit={handleSubmit}>
+      <AnimatePresence mode="popLayout">
+        {step === 1 && (
+          <motion.div
+            key="step1"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -10 }}
+            className="space-y-6"
+          >
+            <h3 className="text-3xl font-bold mb-8 font-serif">Basic Information</h3>
+            <div className="grid grid-cols-1 gap-6">
+              <Input
+                label="Full Name"
+                placeholder="John Doe"
+                value={formData.name}
+                onChange={(v: string) => setFormData({ ...formData, name: v })}
+                required
+                autoFocus
+                autoComplete="name"
+              />
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <Input
+                  label="Email Address"
+                  type="email"
+                  placeholder="john@example.com"
+                  value={formData.email}
+                  onChange={(v: string) => setFormData({ ...formData, email: v })}
+                  required
+                  autoComplete="email"
+                />
+                <Input
+                  label="Phone Number"
+                  placeholder="+1 (234) 567-890"
+                  value={formData.phone}
+                  onChange={(v: string) => setFormData({ ...formData, phone: v })}
+                  autoComplete="tel"
+                />
+              </div>
+              <Select
+                label="Website Type"
+                options={['Business', 'E-commerce', 'Portfolio', 'LMS', 'Personal', 'Other']}
+                value={formData.websiteType}
+                onChange={(v: string) => setFormData({ ...formData, websiteType: v })}
+              />
+            </div>
+            <div className="flex justify-end pt-8">
+              <button
+                type="button"
+                onClick={nextStep}
+                disabled={!formData.name || !formData.email}
+                className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100 shadow-lg shadow-purple-500/20"
+              >
+                Next Step <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 2 && (
+          <motion.div
+            key="step2"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -10 }}
+            className="space-y-6"
+          >
+            <h3 className="text-3xl font-bold mb-8 font-serif">Project Details</h3>
+            <Select
+              label="Primary Service Needed"
+              options={SERVICES.map(s => s.title)}
+              value={formData.service}
+              onChange={(v: string) => setFormData({ ...formData, service: v })}
+            />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Select
+                label="Budget Range ($)"
+                options={['< 1k', '1k - 3k', '3k - 5k', '5k - 10k', '10k+']}
+                value={formData.budget}
+                onChange={(v: string) => setFormData({ ...formData, budget: v })}
+              />
+              <Select
+                label="Preferred Timeline"
+                options={['Urgent (1-2 weeks)', 'Standard (3-4 weeks)', 'Long Term (1-2 months)', 'Not Sure']}
+                value={formData.timeline}
+                onChange={(v: string) => setFormData({ ...formData, timeline: v })}
+              />
+            </div>
+            <Textarea
+              label="Project Description"
+              placeholder="Tell Ahmed about your project goals, inspiration, and requirements..."
+              value={formData.description}
+              onChange={(v: string) => setFormData({ ...formData, description: v })}
+              rows={6}
+              autoFocus
+            />
+            <div className="flex justify-between pt-8">
+              <button
+                type="button"
+                onClick={prevStep}
+                className="px-8 py-4 rounded-full bg-white/5 hover:bg-white/10 transition-all font-bold inline-flex items-center gap-2"
+              >
+                <ChevronLeft className="w-5 h-5" /> Previous
+              </button>
+              <button
+                type="button"
+                onClick={nextStep}
+                className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-purple-500/20"
+              >
+                Last Step <ChevronRight className="w-5 h-5" />
+              </button>
+            </div>
+          </motion.div>
+        )}
+
+        {step === 3 && (
+          <motion.div
+            key="step3"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -10 }}
+            className="space-y-8"
+          >
+            <h3 className="text-3xl font-bold mb-8 italic">Final Review</h3>
+            
+            <div className="p-8 rounded-3xl bg-white/5 border border-white/10 space-y-6">
+              <div className="grid grid-cols-2 gap-4 text-sm">
+                <span className="text-gray-500">Name</span>
+                <span className="text-white font-bold">{formData.name}</span>
+                <span className="text-gray-500">Service</span>
+                <span className="text-white font-bold">{formData.service || 'Not Selected'}</span>
+                <span className="text-gray-500">Budget</span>
+                <span className="text-white font-bold">{formData.budget || 'Not Selected'}</span>
+              </div>
+              <p className="text-sm text-gray-400 p-4 rounded-xl bg-black/30">
+                {formData.description || 'No project description provided.'}
+              </p>
+            </div>
+
+            <div className="flex items-start gap-4 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20">
+              <CheckCircle2 className="w-6 h-6 text-blue-400 shrink-0 mt-1" />
+              <p className="text-sm text-blue-100">
+                By submitting this, you acknowledge that Ahmed will reach out via email to schedule a 15-minute discovery call.
+              </p>
+            </div>
+
+            <div className="flex justify-between pt-4">
+              <button
+                type="button"
+                onClick={prevStep}
+                className="px-8 py-4 rounded-full bg-white/5 hover:bg-white/10 transition-all font-bold inline-flex items-center gap-2"
+              >
+                <ChevronLeft className="w-5 h-5" /> Previous
+              </button>
+              <button
+                type="submit"
+                className="px-12 py-4 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold inline-flex items-center gap-2 hover:scale-105 transition-all shadow-xl shadow-purple-900/20"
+              >
+                Confirm Booking
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </form>
+  </div>
+);
 
 export default function Booking({ embedded = false }: { embedded?: boolean }) {
   const [step, setStep] = useState(1);
@@ -52,229 +286,30 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
     }
   };
 
-  const SuccessMessage = () => (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.9 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className={cn(
-        "max-w-xl w-full p-12 rounded-[40px] bg-white/5 border border-white/10 text-center mx-auto",
-        !embedded && "mt-40"
-      )}
-    >
-      <div className="w-20 h-20 rounded-full bg-green-500/20 flex items-center justify-center mx-auto mb-8">
-        <CheckCircle2 className="w-10 h-10 text-green-400" />
-      </div>
-      <h2 className="text-4xl font-bold mb-4">Booking Request Received!</h2>
-      <p className="text-gray-400 mb-8">
-        Thank you, {formData.name}. Ahmed will review your project details and get back to you within 24 hours.
-      </p>
-      <button
-        onClick={() => window.location.href = '/'}
-        className="px-8 py-4 rounded-full bg-white text-black font-bold hover:scale-105 transition-transform"
-      >
-        Back to Home
-      </button>
-    </motion.div>
-  );
-
   if (submitted) {
-    return embedded ? <SuccessMessage /> : (
+    return embedded ? <SuccessMessage formData={formData} embedded={embedded} /> : (
       <PageTransition>
         <section className="pt-40 pb-24 flex items-center justify-center px-6">
-          <SuccessMessage />
+          <SuccessMessage formData={formData} embedded={embedded} />
         </section>
       </PageTransition>
     );
   }
 
-  const FormContent = () => (
-    <div className={cn(
-      "rounded-[40px] bg-white/5 border border-white/10 p-8 md:p-12 relative overflow-hidden backdrop-blur-xl",
-      embedded && "p-0 border-none bg-transparent backdrop-blur-none"
-    )}>
-      {/* Progress Bar */}
-      <div className="flex gap-2 mb-12">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className={cn(
-              'h-1.5 flex-1 rounded-full transition-all duration-500',
-              step >= i ? 'bg-purple-500 shadow-[0_0_10px_rgba(168,85,247,0.5)]' : 'bg-white/10'
-            )}
-          />
-        ))}
-      </div>
-
-      <form onSubmit={handleSubmit}>
-        <AnimatePresence mode="popLayout">
-          {step === 1 && (
-            <motion.div
-              key="step1"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              className="space-y-6"
-            >
-              <h3 className="text-3xl font-bold mb-8 font-serif">Basic Information</h3>
-              <div className="grid grid-cols-1 gap-6">
-                <Input
-                  label="Full Name"
-                  placeholder="John Doe"
-                  value={formData.name}
-                  onChange={(v: string) => setFormData({ ...formData, name: v })}
-                  required
-                  autoFocus
-                  autoComplete="name"
-                />
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  <Input
-                    label="Email Address"
-                    type="email"
-                    placeholder="john@example.com"
-                    value={formData.email}
-                    onChange={(v: string) => setFormData({ ...formData, email: v })}
-                    required
-                    autoComplete="email"
-                  />
-                  <Input
-                    label="Phone Number"
-                    placeholder="+1 (234) 567-890"
-                    value={formData.phone}
-                    onChange={(v: string) => setFormData({ ...formData, phone: v })}
-                    autoComplete="tel"
-                  />
-                </div>
-                <Select
-                  label="Website Type"
-                  options={['Business', 'E-commerce', 'Portfolio', 'LMS', 'Personal', 'Other']}
-                  value={formData.websiteType}
-                  onChange={(v: string) => setFormData({ ...formData, websiteType: v })}
-                />
-              </div>
-              <div className="flex justify-end pt-8">
-                <button
-                  type="button"
-                  onClick={nextStep}
-                  disabled={!formData.name || !formData.email}
-                  className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100 shadow-lg shadow-purple-500/20"
-                >
-                  Next Step <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {step === 2 && (
-            <motion.div
-              key="step2"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              className="space-y-6"
-            >
-              <h3 className="text-3xl font-bold mb-8 font-serif">Project Details</h3>
-              <Select
-                label="Primary Service Needed"
-                options={SERVICES.map(s => s.title)}
-                value={formData.service}
-                onChange={(v: string) => setFormData({ ...formData, service: v })}
-              />
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Select
-                  label="Budget Range ($)"
-                  options={['< 1k', '1k - 3k', '3k - 5k', '5k - 10k', '10k+']}
-                  value={formData.budget}
-                  onChange={(v: string) => setFormData({ ...formData, budget: v })}
-                />
-                <Select
-                  label="Preferred Timeline"
-                  options={['Urgent (1-2 weeks)', 'Standard (3-4 weeks)', 'Long Term (1-2 months)', 'Not Sure']}
-                  value={formData.timeline}
-                  onChange={(v: string) => setFormData({ ...formData, timeline: v })}
-                />
-              </div>
-              <Textarea
-                label="Project Description"
-                placeholder="Tell Ahmed about your project goals, inspiration, and requirements..."
-                value={formData.description}
-                onChange={(v: string) => setFormData({ ...formData, description: v })}
-                rows={6}
-                autoFocus
-              />
-              <div className="flex justify-between pt-8">
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className="px-8 py-4 rounded-full bg-white/5 hover:bg-white/10 transition-all font-bold inline-flex items-center gap-2"
-                >
-                  <ChevronLeft className="w-5 h-5" /> Previous
-                </button>
-                <button
-                  type="button"
-                  onClick={nextStep}
-                  className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-purple-500/20"
-                >
-                  Last Step <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            </motion.div>
-          )}
-
-          {step === 3 && (
-            <motion.div
-              key="step3"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              className="space-y-8"
-            >
-              <h3 className="text-3xl font-bold mb-8 italic">Final Review</h3>
-              
-              <div className="p-8 rounded-3xl bg-white/5 border border-white/10 space-y-6">
-                <div className="grid grid-cols-2 gap-4 text-sm">
-                  <span className="text-gray-500">Name</span>
-                  <span className="text-white font-bold">{formData.name}</span>
-                  <span className="text-gray-500">Service</span>
-                  <span className="text-white font-bold">{formData.service || 'Not Selected'}</span>
-                  <span className="text-gray-500">Budget</span>
-                  <span className="text-white font-bold">{formData.budget || 'Not Selected'}</span>
-                </div>
-                <p className="text-sm text-gray-400 p-4 rounded-xl bg-black/30">
-                  {formData.description || 'No project description provided.'}
-                </p>
-              </div>
-
-              <div className="flex items-start gap-4 p-4 rounded-2xl bg-blue-500/10 border border-blue-500/20">
-                <CheckCircle2 className="w-6 h-6 text-blue-400 shrink-0 mt-1" />
-                <p className="text-sm text-blue-100">
-                  By submitting this, you acknowledge that Ahmed will reach out via email to schedule a 15-minute discovery call.
-                </p>
-              </div>
-
-              <div className="flex justify-between pt-4">
-                <button
-                  type="button"
-                  onClick={prevStep}
-                  className="px-8 py-4 rounded-full bg-white/5 hover:bg-white/10 transition-all font-bold inline-flex items-center gap-2"
-                >
-                  <ChevronLeft className="w-5 h-5" /> Previous
-                </button>
-                <button
-                  type="submit"
-                  className="px-12 py-4 rounded-full bg-gradient-to-r from-purple-600 to-blue-600 text-white font-bold inline-flex items-center gap-2 hover:scale-105 transition-all shadow-xl shadow-purple-900/20"
-                >
-                  Confirm Booking
-                </button>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </form>
-    </div>
+  const renderFormContent = () => (
+    <FormContent 
+      embedded={embedded}
+      step={step}
+      formData={formData}
+      setFormData={setFormData}
+      nextStep={nextStep}
+      prevStep={prevStep}
+      handleSubmit={handleSubmit}
+    />
   );
 
   if (embedded) {
-    return <FormContent />;
+    return renderFormContent();
   }
 
   return (
@@ -324,7 +359,7 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
 
           {/* Form */}
           <div className="lg:col-span-8">
-            <FormContent />
+            {renderFormContent()}
           </div>
         </div>
       </section>
