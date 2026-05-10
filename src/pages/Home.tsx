@@ -18,7 +18,8 @@ export default function Home() {
       const response = await fetch('https://formspree.io/f/xojrpnqg', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         },
         body: JSON.stringify({
           ...formState,
@@ -30,6 +31,11 @@ export default function Home() {
         setIsSent(true);
         setFormState({ name: '', email: '', service: '', message: '' });
         setTimeout(() => setIsSent(false), 5000);
+      } else {
+        const data = await response.json();
+        if (Object.hasOwn(data, 'errors')) {
+          console.error('Formspree errors:', data.errors.map((error: any) => error.message).join(', '));
+        }
       }
     } catch (error) {
       console.error('Submission error:', error);
@@ -294,7 +300,9 @@ export default function Home() {
                     <input
                       required
                       type="text"
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none transition-all"
+                      autoFocus
+                      autoComplete="name"
+                      className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none transition-all font-medium"
                       placeholder="John Doe"
                       value={formState.name}
                       onChange={(e) => setFormState({...formState, name: e.target.value})}
@@ -305,7 +313,8 @@ export default function Home() {
                     <input
                       required
                       type="email"
-                      className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none transition-all"
+                      autoComplete="email"
+                      className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none transition-all font-medium"
                       placeholder="john@example.com"
                       value={formState.email}
                       onChange={(e) => setFormState({...formState, email: e.target.value})}
@@ -318,7 +327,7 @@ export default function Home() {
                   <textarea
                     required
                     rows={4}
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none transition-all resize-none"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none transition-all resize-none min-h-[120px] font-medium"
                     placeholder="Tell me more about your requirements..."
                     value={formState.message}
                     onChange={(e) => setFormState({...formState, message: e.target.value})}

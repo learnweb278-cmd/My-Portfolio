@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageTransition from '../components/PageTransition';
 import { motion } from 'motion/react';
-import { Mail, Phone, MessageSquare, MapPin, Send, Instagram, Twitter, Linkedin, Github, ChevronRight } from 'lucide-react';
+import { Mail, Phone, MessageSquare, MapPin, Send, Instagram, Twitter, Linkedin, Github, ChevronRight, ChevronDown } from 'lucide-react';
 import { SERVICES } from '../constants/services';
 
 const FAQS = [
@@ -22,7 +22,8 @@ export default function Contact() {
       const response = await fetch('https://formspree.io/f/xojrpnqg', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         },
         body: JSON.stringify({
           ...formState,
@@ -34,6 +35,11 @@ export default function Contact() {
         setIsSent(true);
         setFormState({ name: '', email: '', service: '', message: '' });
         setTimeout(() => setIsSent(false), 5000);
+      } else {
+        const data = await response.json();
+        if (Object.hasOwn(data, 'errors')) {
+          console.error('Formspree errors:', data.errors.map((error: any) => error.message).join(', '));
+        }
       }
     } catch (error) {
       console.error('Submission error:', error);
@@ -120,41 +126,49 @@ export default function Contact() {
             <div className="lg:col-span-7">
               <div className="p-8 md:p-12 rounded-[40px] bg-white/5 border border-white/10 backdrop-blur-xl relative overflow-hidden">
                 <form onSubmit={handleSubmit} className="space-y-6">
-                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                     <div className="space-y-2">
-                       <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Your Name</label>
-                       <input
-                         required
-                         type="text"
-                         className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
-                         placeholder="John Doe"
-                         value={formState.name}
-                         onChange={(e) => setFormState({...formState, name: e.target.value})}
-                       />
-                     </div>
-                     <div className="space-y-2">
-                       <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Your Email</label>
-                       <input
-                         required
-                         type="email"
-                         className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all"
-                         placeholder="john@example.com"
-                         value={formState.email}
-                         onChange={(e) => setFormState({...formState, email: e.target.value})}
-                       />
-                     </div>
-                   </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Your Name</label>
+                        <input
+                          required
+                          type="text"
+                          autoFocus
+                          autoComplete="name"
+                          className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all font-medium"
+                          placeholder="John Doe"
+                          value={formState.name}
+                          onChange={(e) => setFormState({...formState, name: e.target.value})}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Your Email</label>
+                        <input
+                          required
+                          type="email"
+                          autoComplete="email"
+                          className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all font-medium"
+                          placeholder="john@example.com"
+                          value={formState.email}
+                          onChange={(e) => setFormState({...formState, email: e.target.value})}
+                        />
+                      </div>
+                    </div>
 
                    <div className="space-y-2">
                      <label className="text-xs font-bold text-gray-500 uppercase tracking-widest">Interested Service</label>
-                     <select
-                       className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all appearance-none"
-                       value={formState.service}
-                       onChange={(e) => setFormState({...formState, service: e.target.value})}
-                     >
-                       <option value="" disabled className="bg-black">Select a Service</option>
-                       {SERVICES.map(s => <option key={s.id} value={s.title} className="bg-black">{s.title}</option>)}
-                     </select>
+                     <div className="relative">
+                       <select
+                         className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all appearance-none cursor-pointer pr-12 font-medium"
+                         value={formState.service}
+                         onChange={(e) => setFormState({...formState, service: e.target.value})}
+                       >
+                         <option value="" disabled className="bg-black">Select a Service</option>
+                         {SERVICES.map(s => <option key={s.id} value={s.title} className="bg-black">{s.title}</option>)}
+                       </select>
+                       <div className="absolute right-6 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+                         <ChevronDown className="w-5 h-5" />
+                       </div>
+                     </div>
                    </div>
 
                    <div className="space-y-2">
@@ -162,7 +176,7 @@ export default function Contact() {
                      <textarea
                        required
                        rows={6}
-                       className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all resize-none"
+                       className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:outline-none focus:ring-2 focus:ring-purple-500/50 transition-all resize-none min-h-[150px] font-medium"
                        placeholder="How can I help you today?"
                        value={formState.message}
                        onChange={(e) => setFormState({...formState, message: e.target.value})}

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import PageTransition from '../components/PageTransition';
 import { motion, AnimatePresence } from 'motion/react';
-import { Calendar, Clock, CheckCircle2, ChevronRight, ChevronLeft, Sparkles } from 'lucide-react';
+import { Calendar, Clock, CheckCircle2, ChevronRight, ChevronLeft, ChevronDown, Sparkles } from 'lucide-react';
 import { SERVICES } from '../constants/services';
 import { cn } from '../lib/utils';
 
@@ -30,7 +30,8 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
       const response = await fetch('https://formspree.io/f/xojrpnqg', {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         },
         body: JSON.stringify({
           ...formData,
@@ -40,6 +41,11 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
 
       if (response.ok) {
         setSubmitted(true);
+      } else {
+        const data = await response.json();
+        if (Object.hasOwn(data, 'errors')) {
+          console.error('Formspree errors:', data.errors.map((error: any) => error.message).join(', '));
+        }
       }
     } catch (error) {
       console.error('Submission error:', error);
@@ -100,38 +106,44 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
       </div>
 
       <form onSubmit={handleSubmit}>
-        <AnimatePresence mode="wait">
+        <AnimatePresence mode="popLayout">
           {step === 1 && (
             <motion.div
               key="step1"
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
+              exit={{ opacity: 0, x: -10 }}
               className="space-y-6"
             >
-              <h3 className="text-3xl font-bold mb-8 italic">Basic Information</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <h3 className="text-3xl font-bold mb-8 font-serif">Basic Information</h3>
+              <div className="grid grid-cols-1 gap-6">
                 <Input
                   label="Full Name"
                   placeholder="John Doe"
                   value={formData.name}
                   onChange={(v: string) => setFormData({ ...formData, name: v })}
                   required
+                  autoFocus
+                  autoComplete="name"
                 />
-                <Input
-                  label="Email Address"
-                  type="email"
-                  placeholder="john@example.com"
-                  value={formData.email}
-                  onChange={(v: string) => setFormData({ ...formData, email: v })}
-                  required
-                />
-                <Input
-                  label="Phone Number"
-                  placeholder="+1 (234) 567-890"
-                  value={formData.phone}
-                  onChange={(v: string) => setFormData({ ...formData, phone: v })}
-                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <Input
+                    label="Email Address"
+                    type="email"
+                    placeholder="john@example.com"
+                    value={formData.email}
+                    onChange={(v: string) => setFormData({ ...formData, email: v })}
+                    required
+                    autoComplete="email"
+                  />
+                  <Input
+                    label="Phone Number"
+                    placeholder="+1 (234) 567-890"
+                    value={formData.phone}
+                    onChange={(v: string) => setFormData({ ...formData, phone: v })}
+                    autoComplete="tel"
+                  />
+                </div>
                 <Select
                   label="Website Type"
                   options={['Business', 'E-commerce', 'Portfolio', 'LMS', 'Personal', 'Other']}
@@ -144,7 +156,7 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
                   type="button"
                   onClick={nextStep}
                   disabled={!formData.name || !formData.email}
-                  className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:scale-105 transition-all disabled:opacity-50 disabled:scale-100"
+                  className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all disabled:opacity-50 disabled:scale-100 shadow-lg shadow-purple-500/20"
                 >
                   Next Step <ChevronRight className="w-5 h-5" />
                 </button>
@@ -155,12 +167,12 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
           {step === 2 && (
             <motion.div
               key="step2"
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
+              exit={{ opacity: 0, x: -10 }}
               className="space-y-6"
             >
-              <h3 className="text-3xl font-bold mb-8 italic">Project Details</h3>
+              <h3 className="text-3xl font-bold mb-8 font-serif">Project Details</h3>
               <Select
                 label="Primary Service Needed"
                 options={SERVICES.map(s => s.title)}
@@ -186,7 +198,8 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
                 placeholder="Tell Ahmed about your project goals, inspiration, and requirements..."
                 value={formData.description}
                 onChange={(v: string) => setFormData({ ...formData, description: v })}
-                rows={4}
+                rows={6}
+                autoFocus
               />
               <div className="flex justify-between pt-8">
                 <button
@@ -199,7 +212,7 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
                 <button
                   type="button"
                   onClick={nextStep}
-                  className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:scale-105 transition-all"
+                  className="px-8 py-4 rounded-full bg-purple-600 text-white font-bold inline-flex items-center gap-2 hover:bg-purple-500 hover:scale-105 active:scale-95 transition-all shadow-lg shadow-purple-500/20"
                 >
                   Last Step <ChevronRight className="w-5 h-5" />
                 </button>
@@ -210,9 +223,9 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
           {step === 3 && (
             <motion.div
               key="step3"
-              initial={{ opacity: 0, x: 20 }}
+              initial={{ opacity: 0, x: 10 }}
               animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
+              exit={{ opacity: 0, x: -10 }}
               className="space-y-8"
             >
               <h3 className="text-3xl font-bold mb-8 italic">Final Review</h3>
@@ -319,7 +332,7 @@ export default function Booking({ embedded = false }: { embedded?: boolean }) {
   );
 }
 
-function Input({ label, type = 'text', placeholder, value, onChange, required }: any) {
+function Input({ label, type = 'text', placeholder, value, onChange, required, autoFocus, autoComplete }: any) {
   return (
     <div className="space-y-2">
       <label className="text-[10px] font-bold text-white/40 uppercase tracking-[0.2em] block mb-1.5">{label}</label>
@@ -329,6 +342,8 @@ function Input({ label, type = 'text', placeholder, value, onChange, required }:
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
+        autoFocus={autoFocus}
+        autoComplete={autoComplete}
         className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white placeholder:text-gray-600 focus:border-purple-500 outline-none focus:ring-1 focus:ring-purple-500/50 transition-all font-medium"
       />
     </div>
@@ -337,23 +352,28 @@ function Input({ label, type = 'text', placeholder, value, onChange, required }:
 
 function Select({ label, options, value, onChange }: any) {
   return (
-    <div className="space-y-2">
+    <div className="space-y-2 relative">
       <label className="text-[10px] font-bold text-white/40 uppercase tracking-[0.2em] block mb-1.5">{label}</label>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none focus:ring-1 focus:ring-purple-500/50 transition-all font-medium appearance-none"
-      >
-        <option value="" disabled className="bg-black">Select an option</option>
-        {options.map((opt: string) => (
-          <option key={opt} value={opt} className="bg-black">{opt}</option>
-        ))}
-      </select>
+      <div className="relative">
+        <select
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white focus:border-purple-500 outline-none focus:ring-1 focus:ring-purple-500/50 transition-all font-medium appearance-none cursor-pointer pr-12"
+        >
+          <option value="" disabled className="bg-black">Select an option</option>
+          {options.map((opt: string) => (
+            <option key={opt} value={opt} className="bg-black">{opt}</option>
+          ))}
+        </select>
+        <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none text-white/40">
+          <ChevronDown className="w-5 h-5" />
+        </div>
+      </div>
     </div>
   );
 }
 
-function Textarea({ label, placeholder, value, onChange, rows }: any) {
+function Textarea({ label, placeholder, value, onChange, rows, autoFocus }: any) {
   return (
     <div className="space-y-2">
       <label className="text-[10px] font-bold text-white/40 uppercase tracking-[0.2em] block mb-1.5">{label}</label>
@@ -362,7 +382,8 @@ function Textarea({ label, placeholder, value, onChange, rows }: any) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         rows={rows}
-        className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white placeholder:text-gray-600 focus:border-purple-500 outline-none focus:ring-1 focus:ring-purple-500/50 transition-all font-medium resize-none"
+        autoFocus={autoFocus}
+        className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-white placeholder:text-gray-600 focus:border-purple-500 outline-none focus:ring-1 focus:ring-purple-500/50 transition-all font-medium resize-none min-h-[150px]"
       />
     </div>
   );
